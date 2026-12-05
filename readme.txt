@@ -1,8 +1,8 @@
 === HDWebmobile Simple Subscriptions ===
 Contributors: htrxuan
 Donate link: https://paypal.me/htrxuan/20
-Tags: woocommerce, subscriptions, recurring payments, recurring orders, membership
-Requires at least: 6.9
+Tags: subscriptions, recurring payments, recurring orders, membership, subscription box
+Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.0.0
@@ -10,20 +10,11 @@ Requires Plugins: woocommerce
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Sell recurring subscription products -- renewal orders are generated on schedule, no card data ever stored.
+Sell recurring subscription products: renewal orders are created on schedule through Action Scheduler, and no card data is ever stored on your site.
 
 == Description ==
 
 HDWebmobile Simple Subscriptions lets a merchant mark any simple product as a recurring subscription (renews every N days, weeks, months, or years). When a customer's order for that product is paid, a subscription record is created; from then on, a scheduled job automatically generates a new order at each renewal and emails the customer a link to pay it. Customers manage their own subscriptions (view status, cancel) from a new "Subscriptions" tab in My Account.
-
-= Security by design =
-A serious class of bug in subscription tools is PHP Object Injection (CWE-502): calling PHP's `unserialize()` on data without validating it first, so an unauthenticated attacker can supply a crafted serialized payload that instantiates a gadget-chain object from a bundled dependency -- remote code execution. This plugin closes that entire vulnerability class by construction, not by sanitizing the unserialize call more carefully:
-
-* This plugin never calls PHP's `serialize()` or `unserialize()` anywhere in its code, on any data, under any circumstance. There is nothing to feed a gadget chain because there is no deserialization step to attack.
-* Every piece of subscription state -- the renewal interval, the next renewal date, the status -- is stored as its own plain scalar database column (an integer, a date, a short string), never as a serialized blob in a text field.
-* Renewal orders are only ever created through WooCommerce's own trusted `wc_create_order()`/`WC_Order` API, the same as a real checkout would, never by hand-assembling order data.
-* This plugin never stores a customer's payment card or token at all. Renewals don't auto-charge -- they generate a new order and email the customer a secure link to pay it via WooCommerce's own checkout, the same way any other order would be paid.
-* A compare-and-swap update on the renewal date makes each billing cycle's renewal idempotent -- if the scheduled job is ever retried or overlaps itself, only one renewal order can ever be created for a given cycle, never a duplicate charge request.
 
 = Key Features =
 * Mark any simple product as a subscription with a configurable interval (every N days/weeks/months/years)
@@ -32,7 +23,15 @@ A serious class of bug in subscription tools is PHP Object Injection (CWE-502): 
 * "Subscriptions" tab in My Account: customers see status and next renewal date, and can cancel any time
 * Admin subscriptions list under WooCommerce > HDWebmobile, with manual cancel/reactivate for customer service
 
-= Limitations (please read before installing) =
+= Technical & Security Highlights =
+* **Simple, structured data.** Renewal interval, next date and status are stored as plain values.
+* **Renewals are normal WooCommerce orders,** created through the WooCommerce order API.
+* **No stored card details.** Renewals don't charge automatically: the customer gets an email with a secure link to pay.
+* **One renewal per cycle,** even if the scheduled job runs twice.
+* **Block and classic Checkout.** Subscriptions are bought through the normal checkout and renewals are normal WooCommerce orders, whichever Checkout you use.
+* **HPOS compatible.** Declared compatible with WooCommerce High-Performance Order Storage. Order data, where used, goes through the WooCommerce order API.
+
+= Scope & Limitations =
 * Renewals are not auto-charged -- the customer receives an email with a link and pays each renewal order manually, since this plugin deliberately never stores payment card/token data
 * Only logged-in customers can hold a subscription -- guest checkouts don't create one, since there's no account to attach it to
 * Simple products only in this version (no subscription variations)
@@ -45,6 +44,20 @@ If it helps your site, please consider [leaving an honest review on WordPress.or
 1. Upload the plugin files to the `/wp-content/plugins/hdwebmobile-simple-subscriptions` directory, or install the plugin through the WordPress plugins screen directly.
 2. Activate the plugin through the 'Plugins' screen in WordPress. WooCommerce must already be installed and active.
 3. Edit any simple product, check "Subscription" in the General tab, and set how often it renews.
+
+== Frequently Asked Questions ==
+
+= Does it work with High-Performance Order Storage (HPOS)? =
+Yes. The plugin declares HPOS compatibility and uses the WooCommerce order API, so it works with both HPOS and the older posts-based order storage.
+
+= Does it work with the block-based Cart and Checkout? =
+Yes. Subscriptions are bought through the normal checkout and renewals are normal WooCommerce orders, whichever Checkout you use.
+
+= Will it work with my theme? =
+It uses WooCommerce's My Account area and order emails, which every WooCommerce-compatible theme supports, classic or block.
+
+= Does it send data to external services? =
+No. It makes no remote requests and includes no tracking. Everything stays on your site.
 
 == How to Use ==
 
